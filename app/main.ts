@@ -80,8 +80,7 @@ async function main() {
 
   try {
     const contents = await readFile(args.file_path, "utf-8");
-    console.log({ args, contents})
-    return contents;
+    console.log(contents)
   } catch (err) {
     console.error("Error reading file: ", err);
     throw err;
