@@ -80,8 +80,7 @@ async function main() {
 
   try {
     const contents = await readFile(args.file_path, "utf-8");
-    const files = await readdir('/tmp/workspace-pineapple-450/')
-    console.log({ args, contents, files })
+    console.log({ args, contents})
     return contents;
   } catch (err) {
     console.error("Error reading file: ", err);
