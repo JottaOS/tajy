@@ -1,6 +1,6 @@
 import OpenAI from "openai";
 import { TOOLS } from "./tools";
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 
 async function main() {
   const [, , flag, prompt] = process.argv;
@@ -80,6 +80,8 @@ async function main() {
 
   try {
     const contents = await readFile(args.file_path, "utf-8");
+    const files = await readdir('/tmp/workspace-pineapple-450/')
+    console.log({ args, contents, files })
     return contents;
   } catch (err) {
     console.error("Error reading file: ", err);
