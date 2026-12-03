@@ -1,4 +1,6 @@
 import OpenAI from "openai";
+import { TOOLS } from "./tools";
+import { readFile } from "node:fs/promises";
 
 async function main() {
   const [, , flag, prompt] = process.argv;
@@ -27,36 +29,62 @@ async function main() {
   const response = await client.chat.completions.create({
     model: model,
     messages: [{ role: "user", content: prompt }],
-    tools: [
-      {
-        type: "function",
-        function: {
-          name: "Read",
-          description: "Read and return the contents of a file",
-          parameters: {
-            type: "object",
-            properties: {
-              file_path: {
-                type: "string",
-                description: "The path to the file to read",
-              },
-            },
-            required: ["file_path"],
-          },
-        },
-      },
-    ],
+    tools: TOOLS,
   });
 
   if (!response.choices || response.choices.length === 0) {
     throw new Error("no choices in response");
   }
 
-  // You can use print statements as follows for debugging, they'll be visible when running tests.
-  console.error("Logs from your program will appear here!");
+  /**
+   * 
+   *  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": null,
+        "tool_calls": [
+          {
+            "id": "call_abc123",
+            "type": "function",
+            "function": {
+              "name": "Read",
+              "arguments": "{\"file_path\": \"/path/to/file.txt\"}"
+            }
+          }
+        ]
+      },
+      "finish_reason": "tool_calls"
+    }
+  ]
+   */
 
-  // TODO: Uncomment the lines below to pass the first stage
-  console.log(response.choices[0].message.content);
+  const { message } = response.choices[0];
+  if (!message.tool_calls) {
+    console.log(message.content);
+    return;
+  }
+
+  // print tool call
+  const toolCall = message.tool_calls[0];
+  if (toolCall.type !== "function") {
+    return "Custom toolcalls not implemented yet.";
+  }
+
+  if (toolCall.function.name !== "Read") {
+    return `Toolcall function "${toolCall.function.name}" not implemented yet.`;
+  }
+
+  const args: { file_path: string } = JSON.parse(toolCall.function.arguments);
+
+  try {
+    const contents = await readFile(args.file_path, "utf-8");
+    return contents;
+  } catch (err) {
+    console.error("Error reading file: ", err);
+    throw err;
+  }
 }
 
 main();
