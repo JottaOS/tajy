@@ -1,6 +1,5 @@
 import OpenAI from "openai";
-import { TOOLS } from "./tools";
-import { readdir, readFile } from "node:fs/promises";
+import { TOOLS, runTool } from "./tools";
 
 async function main() {
   const [, , flag, prompt] = process.argv;
@@ -36,53 +35,22 @@ async function main() {
     throw new Error("no choices in response");
   }
 
-  /**
-   * 
-   *  "choices": [
-    {
-      "index": 0,
-      "message": {
-        "role": "assistant",
-        "content": null,
-        "tool_calls": [
-          {
-            "id": "call_abc123",
-            "type": "function",
-            "function": {
-              "name": "Read",
-              "arguments": "{\"file_path\": \"/path/to/file.txt\"}"
-            }
-          }
-        ]
-      },
-      "finish_reason": "tool_calls"
-    }
-  ]
-   */
-
   const { message } = response.choices[0];
   if (!message.tool_calls) {
     console.log(message.content);
     return;
   }
 
-  // print tool call
   const toolCall = message.tool_calls[0];
   if (toolCall.type !== "function") {
-    return "Custom toolcalls not implemented yet.";
+    throw new Error("Custom toolcalls not implemented yet.");
   }
-
-  if (toolCall.function.name !== "Read") {
-    return `Toolcall function "${toolCall.function.name}" not implemented yet.`;
-  }
-
-  const args: { file_path: string } = JSON.parse(toolCall.function.arguments);
 
   try {
-    const contents = await readFile(args.file_path, "utf-8");
-    console.log(contents)
+    const result = await runTool(toolCall.function.name, toolCall.function.arguments);
+    console.log(result);
   } catch (err) {
-    console.error("Error reading file: ", err);
+    console.error(`Error running tool "${toolCall.function.name}": `, err);
     throw err;
   }
 }
